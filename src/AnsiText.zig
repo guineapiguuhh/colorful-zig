@@ -1,4 +1,5 @@
 const std = @import("std");
+const Io = std.Io;
 const Color = @import("color.zig").Color;
 const Style = @import("style.zig").Style;
 
@@ -20,24 +21,30 @@ pub fn clear(self: *Self) void {
     self.styles = &.{};
 }
 
-pub fn format(
-    self: Self,
-    writer: *std.Io.Writer,
-) std.Io.Writer.Error!void {
+pub fn write(self: Self, w: *Io.Writer) Io.Writer.Error!void {
     for (self.styles) |style| {
-        try writer.print("\x1b[{}m", .{@intFromEnum(style)});
+        try style.write(w);
     }
 
-    if (self.bg_color) |unwraped| try switch (unwraped) {
-        .ansi_color => |color| writer.print("\x1b[48;5;{}m", .{@intFromEnum(color)}),
-        .rgb_color => |color| writer.print("\x1b[48;2;{};{};{}m", .{ color.r, color.g, color.b }),
-    };
+    try if (self.fg_color) |color|
+        color.writeAsFg(w);
 
-    if (self.fg_color) |unwraped| try switch (unwraped) {
-        .ansi_color => |color| writer.print("\x1b[38;5;{}m", .{@intFromEnum(color)}),
-        .rgb_color => |color| writer.print("\x1b[38;2;{};{};{}m", .{ color.r, color.g, color.b }),
-    };
+    try if (self.bg_color) |color|
+        color.writeAsBg(w);
 
-    try writer.print("{s}\x1b[0m", .{self.buffer});
-    try writer.flush();
+    _ = try w.write(self.buffer);
+    try Style.reset.write(w);
+}
+
+pub fn written(self: Self, allocator: std.mem.Allocator) ![]const u8 {
+    var w: Io.Writer.Allocating = try .initCapacity(allocator, self.buffer.len);
+    defer w.deinit();
+
+    try self.write(&w.writer);
+
+    return try w.toOwnedSlice();
+}
+
+pub fn format(self: Self, writer: *Io.Writer) Io.Writer.Error!void {
+    try self.write(writer);
 }

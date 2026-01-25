@@ -3,7 +3,7 @@ A library for the Zig programming language to make the terminal colorful and coo
 
 # installation
 ```
-zig fetch --save git+https://github.com/guineapiguuhh/colorful-zig
+zig fetch --save git+https://github.com/guineapiguuhh/colorful-zig#main
 ```
 
 adding to `build.zig`
@@ -14,20 +14,18 @@ const colorful_dep = b.dependency("colorful_zig", .{
 });
 const colorful = colorful_dep.module("colorful");
 
-// Adding to the main module...
-exe.root_module.addImport("colorful", colorful)
+exe.root_module.addImport("colorful", colorful);
 ```
 
-# exemples
-## Hello world!
+# usage
 ```zig
 const colorful = @import("colorful");
 
 std.debug.print(
     "{f}",
     colorful.paint("Hello world!\n", .{
-        .fg_color = .ansi(.yellow),
-        .styles = &.{.italic},
+        .fg_color = .{ .ansi_color = .yellow },
+        .styles = &.{ .italic },
     })
 );
 ```

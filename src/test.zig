@@ -7,9 +7,10 @@ const allocator = std.testing.allocator;
 
 inline fn expectColorFg(color: Color, actual_string: []const u8) !void {
     const text = colorful.paint(
-        @tagName(switch (color) {
-            inline else => |x| x,
-        }),
+        switch (color) {
+            .rgb_color => "custom",
+            .ansi_color => |x| @tagName(x),
+        },
         .{ .fg_color = color },
     );
     const str = try text.written(allocator);
@@ -22,9 +23,10 @@ inline fn expectColorFg(color: Color, actual_string: []const u8) !void {
 
 inline fn expectColorBg(color: Color, actual_string: []const u8) !void {
     const text = colorful.paint(
-        @tagName(switch (color) {
-            inline else => |x| x,
-        }),
+        switch (color) {
+            .rgb_color => "custom",
+            .ansi_color => |x| @tagName(x),
+        },
         .{ .bg_color = color },
     );
     const str = try text.written(allocator);
@@ -221,5 +223,35 @@ test "background colors" {
     try expectColorBg(
         .{ .ansi_color = .bright_white },
         "\x1b[48;5;15mbright_white\x1b[0m",
+    );
+}
+
+test "custom foreground colors" {
+    try expectColorFg(
+        .{ .rgb_color = .init(255, 0, 0) },
+        "\x1b[38;2;255;0;0mcustom\x1b[0m",
+    );
+    try expectColorFg(
+        .{ .rgb_color = .init(0, 255, 0) },
+        "\x1b[38;2;0;255;0mcustom\x1b[0m",
+    );
+    try expectColorFg(
+        .{ .rgb_color = .init(0, 0, 255) },
+        "\x1b[38;2;0;0;255mcustom\x1b[0m",
+    );
+}
+
+test "custom background colors" {
+    try expectColorBg(
+        .{ .rgb_color = .init(255, 0, 0) },
+        "\x1b[48;2;255;0;0mcustom\x1b[0m",
+    );
+    try expectColorBg(
+        .{ .rgb_color = .init(0, 255, 0) },
+        "\x1b[48;2;0;255;0mcustom\x1b[0m",
+    );
+    try expectColorBg(
+        .{ .rgb_color = .init(0, 0, 255) },
+        "\x1b[48;2;0;0;255mcustom\x1b[0m",
     );
 }

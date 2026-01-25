@@ -1,11 +1,15 @@
 const std = @import("std");
 
-pub fn build(b: *std.Build) void {
+pub fn build(
+    b: *std.Build,
+) void {
     const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
 
     const root_module = b.addModule("colorful", .{
         .root_source_file = b.path("src/root.zig"),
         .target = target,
+        .optimize = optimize,
     });
 
     const test_step = b.step("test", "Run tests");
@@ -14,6 +18,7 @@ pub fn build(b: *std.Build) void {
             .root_module = b.addModule("test", .{
                 .root_source_file = b.path("src/test.zig"),
                 .target = target,
+                .optimize = optimize,
             }),
         });
         const run_mod_tests = b.addRunArtifact(mod_tests);

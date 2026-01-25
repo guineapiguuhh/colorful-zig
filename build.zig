@@ -11,7 +11,10 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run tests");
     {
         const mod_tests = b.addTest(.{
-            .root_module = root_module,
+            .root_module = b.addModule("test", .{
+                .root_source_file = b.path("src/test.zig"),
+                .target = target,
+            }),
         });
         const run_mod_tests = b.addRunArtifact(mod_tests);
         test_step.dependOn(&run_mod_tests.step);

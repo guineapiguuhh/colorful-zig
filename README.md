@@ -20,13 +20,14 @@ exe.root_module.addImport("colorful", colorful);
 # usage
 ```zig
 const colorful = @import("colorful");
+const AnsiText = colorful.AnsiText;
 
 std.debug.print(
     "{f}",
-    colorful.paint("Hello world!\n", .{
-        .fg_color = .{ .Yellow },
-        .text_styles = &.{ .italic },
-    })
+    AnsiText
+        .from("Hello, World!")
+        .bold()
+        .fg(.yellow),
 );
 ```
 

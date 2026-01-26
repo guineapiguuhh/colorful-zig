@@ -5,6 +5,8 @@ const Style = @import("Style.zig");
 
 const Self = @This();
 
+pub const default: Self = .{ .buffer = "" };
+
 buffer: []const u8,
 style: Style = .{},
 
@@ -72,42 +74,56 @@ pub fn underline(self: Self) Self {
     return .{ .buffer = self.buffer, .style = style };
 }
 
-pub fn write(self: Self, w: *Io.Writer) Io.Writer.Error!void {
-    const style: *Style = @constCast(&self.style);
+pub fn writePrefix(self: Self, w: *Io.Writer) Io.Writer.Error!bool {
+    var write_something = false;
+    if (self.style.is_empty()) {
+        return false;
+    }
+    _ = try w.write("\x1b[");
     inline for (1.., [_]bool{
-        style.is_bold,
-        style.is_dimmed,
-        style.is_italic,
-        style.is_underline,
-        style.is_blink,
-        style.is_reversed,
-        style.is_hidden,
-        style.is_strikethrough,
+        self.style.is_bold,
+        self.style.is_dimmed,
+        self.style.is_italic,
+        self.style.is_underline,
+        self.style.is_blink,
+        self.style.is_reversed,
+        self.style.is_hidden,
+        self.style.is_strikethrough,
     }) |i, value| if (value) {
-        _ = try w.write("\x1b[");
+        if (write_something) _ = try w.write(";");
+        write_something = true;
         try w.print("{}", .{
             comptime if (i > 5)
                 i + 1
             else
                 i,
         });
-        _ = try w.write("m");
     };
 
-    if (style.bg_color) |color| {
-        _ = try w.write("\x1b[");
+    if (self.style.bg_color) |color| {
+        if (write_something) _ = try w.write(";");
+        write_something = true;
         try color.writeBgCode(w);
-        _ = try w.write("m");
     }
 
-    if (style.fg_color) |color| {
-        _ = try w.write("\x1b[");
+    if (self.style.fg_color) |color| {
+        if (write_something) _ = try w.write(";");
+        write_something = true;
         try color.writeFgCode(w);
-        _ = try w.write("m");
     }
+    if (write_something) _ = try w.write("m");
+    return write_something;
+}
 
-    _ = try w.write(self.buffer);
+pub fn writeSuffix(self: Self, w: *Io.Writer) Io.Writer.Error!void {
+    _ = self;
     _ = try w.write("\x1b[0m");
+}
+
+pub fn write(self: Self, w: *Io.Writer) Io.Writer.Error!void {
+    const some = try self.writePrefix(w);
+    _ = try w.write(self.buffer);
+    if (some) try self.writeSuffix(w);
 }
 
 pub fn written(self: Self, allocator: std.mem.Allocator) ![]u8 {

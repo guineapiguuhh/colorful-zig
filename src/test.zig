@@ -1,101 +1,197 @@
 const std = @import("std");
 const Color = @import("color.zig").Color;
 const AnsiText = @import("AnsiText.zig");
+const Style = @import("Style.zig");
 
-const allocator = std.testing.allocator;
-
-inline fn expectFgColor(color: Color, expected: []const u8) !void {
-    const actual = try AnsiText.from("fg_color")
-        .fg(color)
-        .written(allocator);
-    defer allocator.free(actual);
-    try std.testing.expectEqualStrings(expected, actual);
+test "empty style" {
+    try std.testing.expect(!(Style{ .is_italic = true }).is_empty());
+    try std.testing.expect((Style{}).is_empty());
 }
 
-inline fn expectBgColor(color: Color, expected: []const u8) !void {
-    const actual = try AnsiText.from("bg_color")
-        .bg(color)
-        .written(allocator);
-    defer allocator.free(actual);
-    try std.testing.expectEqualStrings(expected, actual);
+test "none" {
+    try std.testing.expectFmt("", "{f}", .{AnsiText.default});
+    try std.testing.expectFmt("none", "{f}", .{AnsiText.from("none")});
 }
 
-inline fn exceptTextStyle(style: u8, expected: []const u8) !void {
-    const text = "text_style";
-    const actual = try switch (style) {
-        0 => AnsiText.from(comptime text).bold(),
-        1 => AnsiText.from(comptime text).dimmed(),
-        2 => AnsiText.from(comptime text).italic(),
-        3 => AnsiText.from(comptime text).underline(),
-        4 => AnsiText.from(comptime text).blink(),
-        5 => AnsiText.from(comptime text).reversed(),
-        6 => AnsiText.from(comptime text).hidden(),
-        7 => AnsiText.from(comptime text).strikethrough(),
-        else => @panic("invalid style!"),
-    }.written(allocator);
-    defer allocator.free(actual);
-    try std.testing.expectEqualStrings(expected, actual);
+test "style paint" {
+    try std.testing.expectFmt("\x1b[3mstyle\x1b[0m", "{f}", .{
+        (Style{ .is_italic = true }).paint("style"),
+    });
+    try std.testing.expectFmt("\x1b[1mstyle\x1b[0m", "{f}", .{
+        (Style{ .is_bold = true }).paint("style"),
+    });
+}
+
+test "color paint" {
+    try std.testing.expectFmt("\x1b[31mcolor\x1b[0m", "{f}", .{
+        Color.paintAsFg(.red, "color"),
+    });
+    try std.testing.expectFmt("\x1b[41mcolor\x1b[0m", "{f}", .{
+        Color.paintAsBg(.red, "color"),
+    });
 }
 
 test "text styles" {
-    try exceptTextStyle(0, "\x1b[1m" ++ "text_style" ++ "\x1b[0m"); // bold
-    try exceptTextStyle(1, "\x1b[2m" ++ "text_style" ++ "\x1b[0m"); // dimmed
-    try exceptTextStyle(2, "\x1b[3m" ++ "text_style" ++ "\x1b[0m"); // italic
-    try exceptTextStyle(3, "\x1b[4m" ++ "text_style" ++ "\x1b[0m"); // underline
-    try exceptTextStyle(4, "\x1b[5m" ++ "text_style" ++ "\x1b[0m"); // blink
-    try exceptTextStyle(5, "\x1b[7m" ++ "text_style" ++ "\x1b[0m"); // reversed
-    try exceptTextStyle(6, "\x1b[8m" ++ "text_style" ++ "\x1b[0m"); // hidden
-    try exceptTextStyle(7, "\x1b[9m" ++ "text_style" ++ "\x1b[0m"); // strikethrough
+    try std.testing.expectFmt("\x1b[1mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .bold(),
+    });
+    try std.testing.expectFmt("\x1b[2mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .dimmed(),
+    });
+    try std.testing.expectFmt("\x1b[3mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .italic(),
+    });
+    try std.testing.expectFmt("\x1b[4mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .underline(),
+    });
+    try std.testing.expectFmt("\x1b[5mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .blink(),
+    });
+    try std.testing.expectFmt("\x1b[7mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .reversed(),
+    });
+    try std.testing.expectFmt("\x1b[8mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .hidden(),
+    });
+    try std.testing.expectFmt("\x1b[9mtext_style\x1b[0m", "{f}", .{
+        AnsiText
+            .from("text_style")
+            .strikethrough(),
+    });
 }
 
 test "foreground colors" {
-    try expectFgColor(.black, "\x1b[30m" ++ "fg_color" ++ "\x1b[0m");
-    try expectFgColor(.red, "\x1b[31m" ++ "fg_color" ++ "\x1b[0m");
-    try expectFgColor(.green, "\x1b[32m" ++ "fg_color" ++ "\x1b[0m");
-    try expectFgColor(.yellow, "\x1b[33m" ++ "fg_color" ++ "\x1b[0m");
-    try expectFgColor(.blue, "\x1b[34m" ++ "fg_color" ++ "\x1b[0m");
-    try expectFgColor(.purple, "\x1b[35m" ++ "fg_color" ++ "\x1b[0m");
-    try expectFgColor(.cyan, "\x1b[36m" ++ "fg_color" ++ "\x1b[0m");
-    try expectFgColor(.white, "\x1b[37m" ++ "fg_color" ++ "\x1b[0m");
+    try std.testing.expectFmt("\x1b[30mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.black),
+    });
+    try std.testing.expectFmt("\x1b[31mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.red),
+    });
+    try std.testing.expectFmt("\x1b[32mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.green),
+    });
+    try std.testing.expectFmt("\x1b[33mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.yellow),
+    });
+    try std.testing.expectFmt("\x1b[34mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.blue),
+    });
+    try std.testing.expectFmt("\x1b[35mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.purple),
+    });
+    try std.testing.expectFmt("\x1b[36mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.cyan),
+    });
+    try std.testing.expectFmt("\x1b[37mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.white),
+    });
 }
 
 test "background colors" {
-    try expectBgColor(.black, "\x1b[40m" ++ "bg_color" ++ "\x1b[0m");
-    try expectBgColor(.red, "\x1b[41m" ++ "bg_color" ++ "\x1b[0m");
-    try expectBgColor(.green, "\x1b[42m" ++ "bg_color" ++ "\x1b[0m");
-    try expectBgColor(.yellow, "\x1b[43m" ++ "bg_color" ++ "\x1b[0m");
-    try expectBgColor(.blue, "\x1b[44m" ++ "bg_color" ++ "\x1b[0m");
-    try expectBgColor(.purple, "\x1b[45m" ++ "bg_color" ++ "\x1b[0m");
-    try expectBgColor(.cyan, "\x1b[46m" ++ "bg_color" ++ "\x1b[0m");
-    try expectBgColor(.white, "\x1b[47m" ++ "bg_color" ++ "\x1b[0m");
+    try std.testing.expectFmt("\x1b[40mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.black),
+    });
+    try std.testing.expectFmt("\x1b[41mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.red),
+    });
+    try std.testing.expectFmt("\x1b[42mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.green),
+    });
+    try std.testing.expectFmt("\x1b[43mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.yellow),
+    });
+    try std.testing.expectFmt("\x1b[44mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.blue),
+    });
+    try std.testing.expectFmt("\x1b[45mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.purple),
+    });
+    try std.testing.expectFmt("\x1b[46mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.cyan),
+    });
+    try std.testing.expectFmt("\x1b[47mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.white),
+    });
 }
 
 test "custom foreground colors" {
-    try expectFgColor(
-        .{ .rgb = .init(255, 0, 0) },
-        "\x1b[38;2;255;0;0m" ++ "fg_color" ++ "\x1b[0m",
-    );
-    try expectFgColor(
-        .{ .rgb = .init(0, 255, 0) },
-        "\x1b[38;2;0;255;0m" ++ "fg_color" ++ "\x1b[0m",
-    );
-    try expectFgColor(
-        .{ .rgb = .init(0, 0, 255) },
-        "\x1b[38;2;0;0;255m" ++ "fg_color" ++ "\x1b[0m",
-    );
+    try std.testing.expectFmt("\x1b[38;2;255;0;0mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.{ .rgb = .init(255, 0, 0) }),
+    });
+    try std.testing.expectFmt("\x1b[38;2;0;255;0mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.{ .rgb = .init(0, 255, 0) }),
+    });
+    try std.testing.expectFmt("\x1b[38;2;0;0;255mfg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("fg_color")
+            .fg(.{ .rgb = .init(0, 0, 255) }),
+    });
 }
 
 test "custom background colors" {
-    try expectBgColor(
-        .{ .rgb = .init(255, 0, 0) },
-        "\x1b[48;2;255;0;0m" ++ "bg_color" ++ "\x1b[0m",
-    );
-    try expectBgColor(
-        .{ .rgb = .init(0, 255, 0) },
-        "\x1b[48;2;0;255;0m" ++ "bg_color" ++ "\x1b[0m",
-    );
-    try expectBgColor(
-        .{ .rgb = .init(0, 0, 255) },
-        "\x1b[48;2;0;0;255m" ++ "bg_color" ++ "\x1b[0m",
-    );
+    try std.testing.expectFmt("\x1b[48;2;255;0;0mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.{ .rgb = .init(255, 0, 0) }),
+    });
+    try std.testing.expectFmt("\x1b[48;2;0;255;0mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.{ .rgb = .init(0, 255, 0) }),
+    });
+    try std.testing.expectFmt("\x1b[48;2;0;0;255mbg_color\x1b[0m", "{f}", .{
+        AnsiText
+            .from("bg_color")
+            .bg(.{ .rgb = .init(0, 0, 255) }),
+    });
 }

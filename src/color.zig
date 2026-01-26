@@ -1,3 +1,4 @@
+const AnsiText = @import("AnsiText.zig");
 const std = @import("std");
 const Io = std.Io;
 
@@ -44,6 +45,18 @@ pub const Color = union(enum) {
             .fixed => |x| try w.print("48;5;{}", .{x}),
             .rgb => |x| try w.print("48;2;{};{};{}", .{ x.r, x.g, x.b }),
         }
+    }
+
+    pub fn paintAsFg(self: Color, buffer: []const u8) AnsiText {
+        var text = AnsiText.from(buffer);
+        text.style.fg_color = self;
+        return text;
+    }
+
+    pub fn paintAsBg(self: Color, buffer: []const u8) AnsiText {
+        var text = AnsiText.from(buffer);
+        text.style.bg_color = self;
+        return text;
     }
 };
 

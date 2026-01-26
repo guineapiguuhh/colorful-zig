@@ -24,8 +24,8 @@ const colorful = @import("colorful");
 std.debug.print(
     "{f}",
     colorful.paint("Hello world!\n", .{
-        .fg_color = .{ .ansi_color = .yellow },
-        .styles = &.{ .italic },
+        .fg_color = .{ .Yellow },
+        .text_styles = &.{ .italic },
     })
 );
 ```

@@ -1,74 +1,54 @@
 const std = @import("std");
 const Io = std.Io;
 
-const fg_prefix = "\x1b[38;";
-const bg_prefix = "\x1b[48;";
-
 pub const Color = union(enum) {
-    ansi_color: AnsiColor,
-    rgb_color: RGBColor,
+    Black,
+    Red,
+    Green,
+    Yellow,
+    Blue,
+    Purple,
+    Cyan,
+    White,
 
-    pub inline fn writeAsFg(self: Color, w: *Io.Writer) Io.Writer.Error!void {
-        try switch (self) {
-            inline else => |x| x.writeAsFg(w),
-        };
+    fixed: u8,
+    rgb: RGBColor,
+
+    pub inline fn writeFgCode(self: Color, w: *Io.Writer) Io.Writer.Error!void {
+        switch (self) {
+            .Black => _ = try w.write("30"),
+            .Red => _ = try w.write("31"),
+            .Green => _ = try w.write("32"),
+            .Yellow => _ = try w.write("33"),
+            .Blue => _ = try w.write("34"),
+            .Purple => _ = try w.write("35"),
+            .Cyan => _ = try w.write("36"),
+            .White => _ = try w.write("37"),
+
+            .fixed => |x| try w.print("38;5;{}", .{x}),
+            .rgb => |x| try w.print("38;2;{};{};{}", .{ x.r, x.g, x.b }),
+        }
     }
 
-    pub inline fn writeAsBg(self: Color, w: *Io.Writer) Io.Writer.Error!void {
-        try switch (self) {
-            inline else => |x| x.writeAsBg(w),
-        };
+    pub inline fn writeBgCode(self: Color, w: *Io.Writer) Io.Writer.Error!void {
+        switch (self) {
+            .Black => _ = try w.write("40"),
+            .Red => _ = try w.write("41"),
+            .Green => _ = try w.write("42"),
+            .Yellow => _ = try w.write("43"),
+            .Blue => _ = try w.write("44"),
+            .Purple => _ = try w.write("45"),
+            .Cyan => _ = try w.write("46"),
+            .White => _ = try w.write("47"),
+
+            .fixed => |x| try w.print("48;5;{}", .{x}),
+            .rgb => |x| try w.print("48;2;{};{};{}", .{ x.r, x.g, x.b }),
+        }
     }
 };
 
-pub const AnsiColor = enum(u8) {
-    black = 0,
-    red,
-    green,
-    yellow,
-    blue,
-    purple,
-    cyan,
-    white,
-
-    gray = 8,
-    bright_red,
-    bright_green,
-    bright_yellow,
-    bright_blue,
-    bright_purple,
-    bright_cyan,
-    bright_white,
-
-    _,
-
-    pub fn writeAsFg(self: AnsiColor, w: *Io.Writer) Io.Writer.Error!void {
-        try w.print(fg_prefix ++ "5;{}m", .{@intFromEnum(self)});
-    }
-
-    pub inline fn writeAsBg(self: AnsiColor, w: *Io.Writer) Io.Writer.Error!void {
-        try w.print(bg_prefix ++ "5;{}m", .{@intFromEnum(self)});
-    }
-};
-
-pub const RGBColor = struct {
+const RGBColor = struct {
     r: u8,
     g: u8,
     b: u8,
-
-    pub fn init(r: u8, g: u8, b: u8) RGBColor {
-        return .{
-            .r = r,
-            .g = g,
-            .b = b,
-        };
-    }
-
-    pub inline fn writeAsFg(self: RGBColor, w: *Io.Writer) Io.Writer.Error!void {
-        try w.print(fg_prefix ++ "2;{};{};{}m", .{ self.r, self.g, self.b });
-    }
-
-    pub inline fn writeAsBg(self: RGBColor, w: *Io.Writer) Io.Writer.Error!void {
-        try w.print(bg_prefix ++ "2;{};{};{}m", .{ self.r, self.g, self.b });
-    }
 };

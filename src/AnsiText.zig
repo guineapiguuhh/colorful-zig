@@ -1,7 +1,7 @@
 const std = @import("std");
 const Io = std.Io;
 const Color = @import("color.zig").Color;
-const Style = @import("style.zig").Style;
+const TextStyle = @import("text_style.zig").TextStyle;
 
 const Self = @This();
 
@@ -9,7 +9,7 @@ buffer: []const u8,
 
 bg_color: ?Color = null,
 fg_color: ?Color = null,
-styles: []const Style = &.{},
+text_styles: []const TextStyle = &.{},
 
 pub fn from(buffer: []const u8) Self {
     return .{ .buffer = buffer };
@@ -22,21 +22,28 @@ pub fn clear(self: *Self) void {
 }
 
 pub fn write(self: Self, w: *Io.Writer) Io.Writer.Error!void {
-    for (self.styles) |style| {
-        try style.write(w);
+    for (self.text_styles) |style| {
+        _ = try w.write("\x1b[");
+        try style.writeCode(w);
+        _ = try w.write("m");
     }
 
-    try if (self.fg_color) |color|
-        color.writeAsFg(w);
-
-    try if (self.bg_color) |color|
-        color.writeAsBg(w);
+    if (self.fg_color) |color| {
+        _ = try w.write("\x1b[");
+        try color.writeFgCode(w);
+        _ = try w.write("m");
+    }
+    if (self.bg_color) |color| {
+        _ = try w.write("\x1b[");
+        try color.writeBgCode(w);
+        _ = try w.write("m");
+    }
 
     _ = try w.write(self.buffer);
-    try Style.reset.write(w);
+    _ = try w.write("\x1b[0m");
 }
 
-pub fn written(self: Self, allocator: std.mem.Allocator) ![]const u8 {
+pub fn written(self: Self, allocator: std.mem.Allocator) ![]u8 {
     var w: Io.Writer.Allocating = try .initCapacity(allocator, self.buffer.len);
     defer w.deinit();
 

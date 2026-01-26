@@ -29,3 +29,7 @@ std.debug.print(
     })
 );
 ```
+
+# inspirations
+- [rust-ansi-term](https://github.com/ogham/rust-ansi-term/tree/master)
+- [owo-colors](https://github.com/owo-colors/owo-colors/tree/main)
